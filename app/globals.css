@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/*
+  Kadr design tokens
+  - Paper: cool baryta grey, the tone of a fibre print, not cream.
+  - Ink: printing black. Graphite for secondary text.
+  - Safelight: darkroom red, used only where the system is "reading" a photo
+    (matches, detected attributes, focus). Never as decoration.
+  - Caspian: deep sea-green for the single dark band (photographers / footer).
+  - Display type: Bodoni Moda (fashion-magazine contrast). UI: Archivo.
+*/
+@theme {
+  --color-paper: #eeedea;
+  --color-paper-deep: #e4e2de;
+  --color-ink: #191919;
+  --color-graphite: #6b6863;
+  --color-rule: #d2d0cb;
+  --color-safelight: #b3261e;
+  --color-safelight-soft: #f3dcd9;
+  --color-caspian: #1e3138;
+  --color-caspian-light: #9fb6ba;
+
+  --font-display: var(--font-bodoni), "Bodoni 72", "Didot", Georgia, serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-safelight);
+    outline-offset: 2px;
+  }
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .container-wide {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 3.5rem);
+  }
+  .display-xl {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 7.2vw, 7rem);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+  }
+  .display-lg {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 4.6vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+  }
+  .display-md {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+    line-height: 1.08;
+  }
+  .meta {
+    font-size: var(--text-xs);
+    color: var(--color-graphite);
+    font-variant-numeric: tabular-nums;
+  }
+  .select-chevron {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23191919' stroke-width='1.4'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-size: 12px 8px;
+    background-position: right 14px center;
+    background-repeat: no-repeat;
+  }
+  /* Thin crop-mark corners for "the system is reading this frame" */
+  .crop-marks {
+    position: relative;
+  }
+  .crop-marks::before,
+  .crop-marks::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: currentColor;
+    pointer-events: none;
+  }
+  .crop-marks::before {
+    top: -6px;
+    left: -6px;
+    border-top: 1px solid;
+    border-left: 1px solid;
+  }
+  .crop-marks::after {
+    bottom: -6px;
+    right: -6px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
+  }
+}
+
+@keyframes develop {
+  from {
+    opacity: 0;
+    filter: grayscale(1) contrast(0.6) brightness(1.25);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+/* The one orchestrated motion: the hero photo "develops" like a print in the tray. */
+.animate-develop {
+  animation: develop 1.6s var(--ease-out-soft) both;
+}
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-tick-in {
+  animation: tick-in 0.5s var(--ease-out-soft) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
