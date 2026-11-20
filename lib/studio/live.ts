@@ -265,10 +265,10 @@ export function createLiveAdmin(supabase: SupabaseClient): AdminApi {
       };
     },
 
-    async listPhotographers() {
+       async listPhotographers() {
       const { data, error } = await supabase
         .from("photographer_profiles")
-        .select("id, slug, display_name, district, price_from, status, created_at, cover_image_id, photographer_categories(category_slug), portfolio_images(id, storage_path)")
+        .select("id, slug, display_name, district, price_from, status, created_at, cover_image_id, photographer_categories(category_slug), portfolio_images!portfolio_images_photographer_id_fkey(id, storage_path)")
         .order("created_at", { ascending: false });
       if (error) fail(error, "load photographers");
       return (data ?? []).map((r: any): AdminPhotographer => {
@@ -297,7 +297,7 @@ export function createLiveAdmin(supabase: SupabaseClient): AdminApi {
     async listImages() {
       const { data, error } = await supabase
         .from("portfolio_images")
-        .select("id, storage_path, status, created_at, photographer_profiles(display_name)")
+        .select("id, storage_path, status, created_at, photographer_profiles!portfolio_images_photographer_id_fkey(display_name)")
         .eq("status", "pending")
         .order("created_at", { ascending: true })
         .limit(100);

@@ -40,6 +40,7 @@ export function AuthPanel() {
   const [errors, setErrors] = useState<Errors>(
     params.get("error") === "link" ? { form: "That link has expired or was already used. Sign in, or request a new one by signing up again." } : {},
   );
+  const confirmed = params.get("confirmed") === "1";
   const [busy, setBusy] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
   const destination = (r: string) => {
@@ -171,6 +172,11 @@ export function AuthPanel() {
               autoComplete={mode === "signin" ? "current-password" : "new-password"}
             />
           </Field>
+          {confirmed && !errors.form && (
+            <p role="status" className="text-sm text-ink">
+              Your email is confirmed. Sign in to continue.
+            </p>
+          )}
           {errors.form && (
             <p role="alert" className="text-sm text-safelight">
               {errors.form}

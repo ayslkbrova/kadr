@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./logo";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const COLUMNS = [
   {
@@ -20,7 +21,7 @@ const COLUMNS = [
   },
   {
     title: "Platform",
-    links: [{ href: "/admin", label: "Admin (demo)" }],
+  links: [{ href: "/admin", label: isSupabaseConfigured ? "Admin" : "Admin (demo)" }],
   },
 ];
 
