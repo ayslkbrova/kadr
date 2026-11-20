@@ -1,5 +1,5 @@
 -- Kadr: initial schema, security and storage.
--- Run once in Supabase > SQL Editor (or `supabase db push`).
+-- Run once in Supabase > SQL Editor (or: supabase db push).
 -- Every table has Row Level Security. Tables are not exposed to the Data API
 -- automatically on this project, so access is granted explicitly below.
 
