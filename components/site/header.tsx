@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Heart, Menu, Search, X } from "lucide-react";
 import { Logo } from "./logo";
 import { useFavorites } from "@/lib/store/favorites";
+import { signOut, useViewer } from "@/lib/supabase/use-viewer";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -18,6 +19,21 @@ export function Header() {
   const pathname = usePathname();
   const { ids } = useFavorites();
   const [open, setOpen] = useState(false);
+  const viewer = useViewer();
+  const router = useRouter();
+  const signedIn = viewer.status === "signed-in";
+  const studioLink = signedIn
+    ? viewer.role === "admin"
+      ? { href: "/admin", label: "Admin" }
+      : viewer.role === "photographer"
+        ? { href: "/dashboard", label: "Studio" }
+        : null
+    : null;
+  const doSignOut = async () => {
+    await signOut();
+    router.push("/");
+    router.refresh();
+  };
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -63,12 +79,30 @@ export function Header() {
             <Heart className={cn("size-[18px]", ids.length && "fill-safelight text-safelight")} />
             <span className="hidden tabular-nums sm:inline">Saved {ids.length > 0 && `(${ids.length})`}</span>
           </Link>
-          <Link
-            href="/auth"
-            className="ml-2 hidden h-10 items-center rounded-sm border border-ink px-4 text-sm transition-colors hover:bg-ink hover:text-paper md:inline-flex"
-          >
-            Sign in
-          </Link>
+          {studioLink && (
+            <Link
+              href={studioLink.href}
+              className="ml-1 hidden h-10 items-center rounded-sm px-3 text-sm text-ink hover:bg-ink/5 md:inline-flex"
+            >
+              {studioLink.label}
+            </Link>
+          )}
+          {signedIn ? (
+            <button
+              type="button"
+              onClick={doSignOut}
+              className="ml-2 hidden h-10 items-center rounded-sm border border-ink px-4 text-sm transition-colors hover:bg-ink hover:text-paper md:inline-flex"
+            >
+              Sign out
+            </button>
+          ) : (
+            <Link
+              href="/auth"
+              className="ml-2 hidden h-10 items-center rounded-sm border border-ink px-4 text-sm transition-colors hover:bg-ink hover:text-paper md:inline-flex"
+            >
+              Sign in
+            </Link>
+          )}
           <button
             type="button"
             className="grid size-11 place-items-center rounded-full hover:bg-ink/5 md:hidden"
@@ -85,13 +119,20 @@ export function Header() {
       {open && (
         <nav id="mobile-nav" aria-label="Mobile" className="border-t border-rule bg-paper md:hidden">
           <ul className="container-wide py-4">
-            {[...NAV, { href: "/favorites", label: "Saved" }, { href: "/auth", label: "Sign in" }].map((n) => (
+            {[...NAV, { href: "/favorites", label: "Saved" }, ...(studioLink ? [studioLink] : []), ...(signedIn ? [] : [{ href: "/auth", label: "Sign in" }])].map((n) => (
               <li key={n.href}>
                 <Link href={n.href} className="block py-3 font-display text-2xl">
                   {n.label}
                 </Link>
               </li>
             ))}
+            {signedIn && (
+              <li>
+                <button type="button" onClick={doSignOut} className="block py-3 font-display text-2xl">
+                  Sign out
+                </button>
+              </li>
+            )}
           </ul>
         </nav>
       )}

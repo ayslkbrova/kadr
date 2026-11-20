@@ -2,7 +2,7 @@
   "name": "kadr",
   "version": "0.1.0",
   "private": true,
-  "description": "Kadr — find a photographer in Baku by the exact look you want.",
+  "description": "Kadr \u2014 find a photographer in Baku by the exact look you want.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.7.0",
+    "@supabase/supabase-js": "^2.58.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",

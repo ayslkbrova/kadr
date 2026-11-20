@@ -4,7 +4,9 @@
 
 Clients describe the light, colour and mood they want, or drop in a reference photo, and Kadr returns photographers whose portfolios already look like it, with an explanation of why each one matches.
 
-> **Status: Phase 1 (frontend, demo mode).** Every page and interaction works on sample data. Search uses a transparent keyword matcher, not AI, and the UI says so everywhere. Supabase (Phase 2) and Gemini + CLIP search (Phase 3) are not connected yet.
+> **Status: Phase 2 (backend connected, not yet tested end to end).** With the two public Supabase variables set, accounts, photographer profiles, photo uploads, moderation, favorites, inquiries and reports use the real database. Without them the app runs in demo mode on sample data. Search still uses a transparent keyword matcher over style tags; Gemini + CLIP search is Phase 3.
+>
+> **First run: follow [SETUP.md](SETUP.md).**
 
 ---
 
@@ -19,7 +21,9 @@ npm run build        # production build (run this before deploying)
 npm run typecheck
 ```
 
-No environment variables are needed for Phase 1.
+Copy `.env.example` to `.env.local` and fill in the Supabase URL and publishable key (both public). Leave them empty for demo mode.
+
+Database schema, Row Level Security and storage: `supabase/migrations/20261120000001_init.sql` (already applied to the project).
 
 ## Deploy (GitHub + Vercel Hobby, free)
 
@@ -30,7 +34,7 @@ No environment variables are needed for Phase 1.
    git push -u origin main
    ```
 3. Go to https://vercel.com/new, sign in with GitHub, choose **Import** next to the repository.
-4. Leave every setting at its default (Framework preset: Next.js). Click **Deploy**.
+4. Leave the build settings at their defaults (Framework preset: Next.js). Add the two `NEXT_PUBLIC_SUPABASE_*` environment variables. Click **Deploy**.
 5. After about a minute Vercel shows the live URL (`https://kadr-xxxx.vercel.app`). Every later `git push` redeploys automatically.
 
 ## Pages
@@ -47,7 +51,20 @@ No environment variables are needed for Phase 1.
 | `/dashboard/portfolio` | Upload (drag and drop, type/size checks), review and edit descriptions and style tags, approve, set cover, delete |
 | `/admin` | Activity, photographer applications, suspend/reactivate, image moderation, reports |
 
-## What is demo and what is real
+## What is real (with Supabase configured)
+
+| Feature | Behaviour |
+| --- | --- |
+| Accounts | Supabase Auth, email + password, client or photographer role chosen at sign-up; admins set in SQL only |
+| Photographer profile | Saved to `photographer_profiles`; new profiles wait for admin approval |
+| Portfolio | Resized in the browser to 1600 px WebP, uploaded to the `portfolio` bucket under the photographer's own folder; photos go public after admin approval |
+| Descriptions and tags | Stored in `image_metadata`, edited and reviewed by the photographer; suggestions come from colour/tone only (not AI) |
+| Public pages | Active photographers with at least one approved photo; sample profiles are shown until the first one exists |
+| Favorites | Stored per account; saved-while-signed-out items are merged on sign-in |
+| Inquiries | Signed-in clients only; visible to the client, the photographer and admins |
+| Reports, moderation, activity | Admin panel on live data |
+
+## Demo mode (no Supabase variables)
 
 | Feature | Phase 1 behaviour |
 | --- | --- |

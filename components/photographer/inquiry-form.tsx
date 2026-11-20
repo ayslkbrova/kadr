@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { CATEGORIES } from "@/lib/data/photographers";
 import type { Photographer } from "@/lib/types";
+import Link from "next/link";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import { useViewer } from "@/lib/supabase/use-viewer";
 
 type Values = { name: string; email: string; type: string; date: string; message: string };
 type Errors = Partial<Record<keyof Values, string>>;
@@ -24,7 +27,8 @@ function validate(v: Values): Errors {
   return e;
 }
 
-export function InquiryForm({ photographer }: { photographer: Photographer }) {
+export function InquiryForm({ photographer, live }: { photographer: Photographer; live: boolean }) {
+  const viewer = useViewer();
   const [values, setValues] = useState<Values>({
     name: "",
     email: "",
@@ -34,11 +38,75 @@ export function InquiryForm({ photographer }: { photographer: Photographer }) {
   });
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Prefill from the signed-in account.
+  useEffect(() => {
+    if (viewer.status === "signed-in") {
+      setValues((v) => ({ ...v, email: v.email || viewer.email, name: v.name || viewer.name || "" }));
+    }
+  }, [viewer]);
+
+  async function deliver() {
+    const supabase = getBrowserSupabase();
+    if (!live || !supabase || viewer.status !== "signed-in") {
+      setSent(true);
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    const { error } = await supabase.from("inquiries").insert({
+      photographer_id: photographer.id,
+      client_id: viewer.id,
+      client_name: values.name.trim(),
+      client_email: values.email.trim(),
+      shoot_type: values.type || null,
+      preferred_date: values.date || null,
+      message: values.message.trim(),
+    });
+    setBusy(false);
+    if (error) setFormError("The inquiry wasn't sent. Check your connection and try again.");
+    else setSent(true);
+  }
 
   const set = (k: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
   };
+
+  if (live && viewer.status === "signed-out") {
+    return (
+      <div className="border border-rule bg-white/50 p-8">
+        <p className="font-display text-2xl">Sign in to send an inquiry</p>
+        <p className="mt-3 max-w-md text-sm text-graphite">
+          A free client account lets {photographer.name.split(" ")[0]} reply to you, and keeps your inquiries in one place.
+        </p>
+        <Link
+          href={`/auth?next=${encodeURIComponent(`/photographers/${photographer.slug}#inquire`)}`}
+          className="mt-5 inline-flex h-11 items-center rounded-sm bg-ink px-5 text-sm text-paper"
+        >
+          Sign in or create an account
+        </Link>
+      </div>
+    );
+  }
+
+  if (sent && live) {
+    return (
+      <div role="status" className="border border-ink p-8">
+        <CircleCheck className="size-6" aria-hidden />
+        <p className="mt-4 font-display text-2xl">Inquiry sent to {photographer.name.split(" ")[0]}.</p>
+        <p className="mt-3 max-w-md text-sm text-graphite">
+          They usually reply within {photographer.responseHours} hours, by email to{" "}
+          <span className="text-ink">{values.email.trim()}</span>.
+        </p>
+        <Button variant="quiet" className="mt-4 px-0" onClick={() => setSent(false)}>
+          Write another inquiry
+        </Button>
+      </div>
+    );
+  }
 
   if (sent) {
     return (
@@ -47,8 +115,7 @@ export function InquiryForm({ photographer }: { photographer: Photographer }) {
         <p className="mt-4 font-display text-2xl">Inquiry ready for {photographer.name.split(" ")[0]}.</p>
         <p className="mt-3 max-w-md text-sm text-graphite">
           This is a demo, so nothing was sent. When accounts are connected, your message goes to the
-          photographer&apos;s dashboard and they reply by email. For now you can reach them at{" "}
-          <span className="text-ink">{photographer.email}</span>.
+          photographer&apos;s dashboard and they reply by email.
         </p>
         <Button variant="quiet" className="mt-4 px-0" onClick={() => setSent(false)}>
           Write another inquiry
@@ -64,7 +131,7 @@ export function InquiryForm({ photographer }: { photographer: Photographer }) {
         e.preventDefault();
         const found = validate(values);
         setErrors(found);
-        if (Object.keys(found).length === 0) setSent(true);
+        if (Object.keys(found).length === 0) void deliver();
         else document.getElementById(`inq-${Object.keys(found)[0]}`)?.focus();
       }}
       className="grid gap-5 sm:grid-cols-2"
@@ -96,10 +163,15 @@ export function InquiryForm({ photographer }: { photographer: Photographer }) {
         />
       </Field>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-        <Button type="submit" size="lg">
-          Send inquiry
+        <Button type="submit" size="lg" disabled={busy}>
+          {busy ? "Sending" : "Send inquiry"}
         </Button>
-        <p className="meta">Demo: inquiries aren&apos;t delivered yet.</p>
+        {!live && <p className="meta">Sample profile: inquiries aren&apos;t delivered.</p>}
+        {formError && (
+          <p role="alert" className="text-sm text-safelight">
+            {formError}
+          </p>
+        )}
       </div>
     </form>
   );

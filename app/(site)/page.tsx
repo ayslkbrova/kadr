@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Photo } from "@/components/site/photo";
 import { StyleIndex } from "@/components/site/style-index";
 import { QuickSearch } from "@/components/search/quick-search";
-import { PHOTOGRAPHERS, categoryLabel } from "@/lib/data/photographers";
+import { categoryLabel } from "@/lib/data/photographers";
+import { getCatalog } from "@/lib/data/catalog";
 import { getImage } from "@/lib/data/portfolio";
 import { buildResultsUrl } from "@/lib/search/params";
 import { formatAZN } from "@/lib/utils";
@@ -24,11 +25,17 @@ const EXAMPLES = [
   "Minimal product photos on a clean studio background",
 ];
 
-const FEATURED = ["leyla-mammadova", "nigar-huseynova", "murad-aliyev"].map(
-  (slug) => PHOTOGRAPHERS.find((p) => p.slug === slug)!,
-);
+export const revalidate = 60;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const catalog = await getCatalog();
+  const preferred = ["leyla-mammadova", "nigar-huseynova", "murad-aliyev"];
+  const featured =
+    catalog.source === "sample"
+      ? preferred.map((slug) => catalog.photographers.find((p) => p.slug === slug)!).filter(Boolean)
+      : catalog.photographers.slice(0, 3);
+  const imageById = new Map(catalog.images.map((i) => [i.id, i]));
+
   return (
     <>
       {/* ---------- Hero: the annotated photograph ---------- */}
@@ -107,7 +114,7 @@ export default function HomePage() {
               sizes="(max-width:1024px) 100vw, 50vw"
               className="aspect-[4/5] w-full"
             />
-            <figcaption className="meta mt-3">Sample frame from Tural Guliyev&apos;s portfolio</figcaption>
+            <figcaption className="meta mt-3">Sample photo (Unsplash)</figcaption>
           </figure>
           <div>
             <h2 className="display-lg max-w-[16ch]">Style first, subject second.</h2>
@@ -153,8 +160,9 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="grid gap-x-8 gap-y-14 md:grid-cols-12">
-          {FEATURED.map((p, i) => {
-            const cover = getImage(p.coverImageId)!;
+          {featured.map((p, i) => {
+            const cover = imageById.get(p.coverImageId);
+            if (!cover) return null;
             const layout = [
               "md:col-span-7",
               "md:col-span-5 md:mt-24",

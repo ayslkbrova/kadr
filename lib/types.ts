@@ -149,3 +149,8 @@ export interface ReferenceAnalysis {
   warmth: number; // -1 (cool) .. 1 (warm)
   attributes: Partial<StyleAttributes>;
 }
+
+export type Role = "client" | "photographer" | "admin";
+
+/** Where public data came from: the live database or the built-in sample set. */
+export type DataSource = "live" | "sample";

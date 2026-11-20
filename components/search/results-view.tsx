@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FlaskConical, SlidersHorizontal } from "lucide-react";
-import { searchProvider } from "@/lib/search";
+import { createDemoProvider } from "@/lib/search/demo-provider";
+import type { Catalog } from "@/lib/data/catalog";
+import { getBrowserSupabase } from "@/lib/supabase/client";
 import { buildResultsUrl, filtersFromParams } from "@/lib/search/params";
 import { loadReference } from "@/lib/store/reference";
 import type { ReferenceAnalysis, SearchFilters, SearchResponse } from "@/lib/types";
@@ -21,7 +23,7 @@ type State =
   | { status: "ready"; data: SearchResponse }
   | { status: "error"; message: string; missingReference?: boolean };
 
-export function ResultsView() {
+export function ResultsView({ catalog }: { catalog: Catalog }) {
   const params = useSearchParams();
   const router = useRouter();
   const q = params.get("q") ?? "";
@@ -34,6 +36,10 @@ export function ResultsView() {
   const [sort, setSort] = useState<Sort>("match");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const searchProvider = useMemo(
+    () => createDemoProvider({ photographers: catalog.photographers, images: catalog.images }),
+    [catalog],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -58,6 +64,13 @@ export function ResultsView() {
           data = await searchProvider.search({ mode: "text", text: q, filters });
         }
         if (!cancelled) setState({ status: "ready", data });
+        // Anonymous, best-effort analytics for the admin's "most searched" list.
+        if (catalog.source === "live" && (q || mode === "image")) {
+          void getBrowserSupabase()
+            ?.from("search_history")
+            .insert({ mode, query_text: mode === "text" ? q.slice(0, 500) : null, filters, result_count: data.results.length })
+            .then(() => undefined);
+        }
       } catch (e) {
         if (!cancelled)
           setState({ status: "error", message: e instanceof Error ? e.message : "Search failed. Try again." });
@@ -66,7 +79,7 @@ export function ResultsView() {
     return () => {
       cancelled = true;
     };
-  }, [q, mode, filters, attempt]);
+  }, [q, mode, filters, attempt, searchProvider, catalog.source]);
 
   const setFilters = (f: SearchFilters) =>
     router.replace(buildResultsUrl({ q, mode, filters: f }), { scroll: false });

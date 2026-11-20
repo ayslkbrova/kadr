@@ -7,14 +7,24 @@ import { Dialog } from "@/components/ui/dialog";
 import { Tag } from "@/components/ui/chip";
 import { FavoriteButton } from "@/components/search/favorite-button";
 import { InquiryForm } from "./inquiry-form";
+import { ReportButton } from "./report-button";
 import { categoryLabel } from "@/lib/data/photographers";
 import { DIMENSION_LABEL, labelFor } from "@/lib/search/vocabulary";
-import { STYLE_DIMENSIONS, type Photographer, type PortfolioImage, type StyleDimension } from "@/lib/types";
+import { STYLE_DIMENSIONS, type DataSource, type Photographer, type PortfolioImage, type StyleDimension } from "@/lib/types";
 import { formatAZN } from "@/lib/utils";
 
 const SIGNATURE_DIMS: StyleDimension[] = ["lighting", "palette", "mood", "composition"];
 
-export function ProfileView({ photographer: p, images }: { photographer: Photographer; images: PortfolioImage[] }) {
+export function ProfileView({
+  photographer: p,
+  images,
+  source = "sample",
+}: {
+  photographer: Photographer;
+  images: PortfolioImage[];
+  source?: DataSource;
+}) {
+  const live = source === "live";
   const [open, setOpen] = useState<number | null>(null);
   const cover = images.find((i) => i.id === p.coverImageId) ?? images[0];
 
@@ -81,6 +91,7 @@ export function ProfileView({ photographer: p, images }: { photographer: Photogr
               Send an inquiry
             </a>
             <FavoriteButton photographerId={p.id} name={p.name} variant="full" />
+            {p.instagram && (
             <a
               href={`https://instagram.com/${p.instagram}`}
               target="_blank"
@@ -89,8 +100,12 @@ export function ProfileView({ photographer: p, images }: { photographer: Photogr
             >
               <AtSign className="size-4" aria-hidden />{p.instagram} on Instagram
             </a>
+            )}
           </div>
-          <p className="meta mt-auto pt-8">Sample profile for the demo. Photos courtesy of Unsplash.</p>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-8">
+            {!live && <p className="meta">Sample profile for the demo. Photos courtesy of Unsplash.</p>}
+            {live && <ReportButton targetType="profile" targetId={p.id} label={`Report ${p.name}'s profile`} />}
+          </div>
         </div>
       </section>
 
@@ -171,7 +186,7 @@ export function ProfileView({ photographer: p, images }: { photographer: Photogr
             </p>
           </div>
           <div className="lg:col-span-8">
-            <InquiryForm photographer={p} />
+            <InquiryForm photographer={p} live={live} />
           </div>
         </div>
       </section>
@@ -209,6 +224,9 @@ export function ProfileView({ photographer: p, images }: { photographer: Photogr
                 {open! + 1} of {images.length}
               </p>
               <p className="mt-3 text-sm leading-relaxed">{current.description}</p>
+              {live && (
+                <ReportButton targetType="image" targetId={current.id} label="Report this photo" tone="dark" className="mt-4" />
+              )}
               <dl className="mt-5 space-y-3">
                 {STYLE_DIMENSIONS.map((dim) =>
                   current.attributes[dim].length ? (

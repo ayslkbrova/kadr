@@ -25,7 +25,7 @@ export function Photo({
   className?: string;
   imgClassName?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(!src);
   const isUnsplash = src.startsWith("https://images.unsplash.com/");
   const isLocal = src.startsWith("data:") || src.startsWith("blob:");
 

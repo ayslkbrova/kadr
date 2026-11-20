@@ -6,22 +6,23 @@ import { Heart } from "lucide-react";
 import { Photo } from "@/components/site/photo";
 import { FavoriteButton } from "@/components/search/favorite-button";
 import { useFavorites } from "@/lib/store/favorites";
-import { PHOTOGRAPHERS, categoryLabel } from "@/lib/data/photographers";
-import { getImage } from "@/lib/data/portfolio";
+import { categoryLabel } from "@/lib/data/photographers";
+import type { Photographer, PortfolioImage } from "@/lib/types";
 import { formatAZN } from "@/lib/utils";
 
 const noop = () => () => {};
 
-export function FavoritesView() {
+export function FavoritesView({ photographers, images }: { photographers: Photographer[]; images: PortfolioImage[] }) {
   const { ids } = useFavorites();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
-  const saved = PHOTOGRAPHERS.filter((p) => ids.includes(p.id));
+  const saved = photographers.filter((p) => ids.includes(p.id));
+  const imageById = new Map(images.map((i) => [i.id, i]));
 
   return (
     <div className="container-wide py-14 sm:py-20">
       <h1 className="display-lg">Saved photographers</h1>
       <p className="mt-3 max-w-lg text-graphite">
-        Saved on this device. Once you have an account, your list follows you to any device.
+        Signed in, your list is saved to your account. Signed out, it stays on this device.
       </p>
 
       {hydrated && saved.length === 0 && (
@@ -40,11 +41,11 @@ export function FavoritesView() {
       {saved.length > 0 && (
         <ul className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           {saved.map((p) => {
-            const cover = getImage(p.coverImageId)!;
+            const cover = imageById.get(p.coverImageId);
             return (
               <li key={p.id}>
                 <Link href={`/photographers/${p.slug}`} className="group block">
-                  <Photo src={cover.src} alt={cover.alt} sizes="(max-width:640px) 100vw, 33vw" className="aspect-[4/5]" />
+                  <Photo src={cover?.src ?? ""} alt={cover?.alt ?? p.name} sizes="(max-width:640px) 100vw, 33vw" className="aspect-[4/5]" />
                 </Link>
                 <div className="mt-4 flex items-start justify-between gap-3">
                   <div>
